@@ -1,0 +1,19 @@
+.canvas{
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.block{
+    border: .1px solid gray;
+}
+
+.block:focus-within {
+    border: 2px solid gold;
+}
+
+.dataSummary *{
+    padding: 2.5%;
+}
+.summaryVal{
+    font-size: x-large;
+}
