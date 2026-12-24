@@ -35,23 +35,49 @@ Copy `dist/azimuth.js` and `dist/azimuth.css` into your site or host them at a U
   import azimuth from "./dist/azimuth.js";
 
   const spec = {
-    title: "Sales by region",
+    title: "Sales overview",
     components: [
       {
         id: "regional-sales",
         type: "chart",
         title: "Regional sales",
+        columns: 6,
         params: {
           chartType: "bar",
           x: { field: "Sales", aggregate: "sum" },
           y: { field: "Region" },
+          sort: "descending"
+        },
+      },
+      {
+        id: "category-sales",
+        type: "chart",
+        title: "Sales by category",
+        columns: 6,
+        params: {
+          chartType: "pie",
+          color: { field: "Category" },
+          angle: { field: "Sales", aggregate: "sum" }
         },
       },
     ],
+    // Selecting a region filters category sales, and vice versa.
+    interactions: [
+      { source: "regional-sales", targets: ["category-sales"] },
+      { source: "category-sales", targets: ["regional-sales"] },
+    ],
   };
   await azimuth.init(spec, [
-    { Region: "West", Sales: 42 },
-    { Region: "East", Sales: 28 },
+    { Region: "West", Category: "Technology", Sales: 120 },
+    { Region: "West", Category: "Furniture", Sales: 80 },
+    { Region: "West", Category: "Office Supplies", Sales: 40 },
+    { Region: "East", Category: "Technology", Sales: 95 },
+    { Region: "East", Category: "Furniture", Sales: 65 },
+    { Region: "Central", Category: "Technology", Sales: 70 },
+    { Region: "Central", Category: "Office Supplies", Sales: 45 },
+    { Region: "South", Category: "Furniture", Sales: 90 },
+    { Region: "South", Category: "Office Supplies", Sales: 50 },
+    { Region: "South", Category: "Technology", Sales: 75 },
   ]);
   azimuth.generateDescription("#overview");
   azimuth.generateDashboard("#dashboard");
