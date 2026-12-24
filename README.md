@@ -4,6 +4,8 @@ Azimuth turns a dashboard spec and data into a Highcharts dashboard, an overview
 
 ![Azimuth generates the Colleges dashboard and accessible descriptions from a spec with components and interactions. Selecting Public after Private updates the dashboard and generates a comparison of the changes.](assets/azimuth-colleges.png)
 
+[Explore the live dashboard examples](https://arjun010.github.io/azimuth/examples/).
+
 ## Run it locally
 
 ```sh
@@ -12,7 +14,7 @@ npm run build
 python3 -m http.server 8000
 ```
 
-Open the [examples index](http://localhost:8000/). The [examples guide](examples/README.md) walks through chart-driven filters, explicit filter widgets, and two versions of a COVID-19 dashboard using Azimuth and Vega-Lite rendering.
+Open the [examples index](http://localhost:8000/examples/). The [examples guide](examples/README.md) walks through chart-driven filters, explicit filter widgets, and two versions of a COVID-19 dashboard using Azimuth and Vega-Lite rendering.
 
 ## Use Azimuth on your own page
 

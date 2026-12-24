@@ -1,0 +1,101 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #172536;
+  background: #fff;
+  line-height: 1.6;
+}
+
+* { box-sizing: border-box; }
+
+body { margin: 0; }
+
+a {
+  color: #24578b;
+  text-underline-offset: .15em;
+}
+
+a:hover { text-decoration-thickness: 2px; }
+
+a:focus-visible {
+  outline: 3px solid #a65300;
+  outline-offset: 4px;
+}
+
+.site-main {
+  width: min(calc(100% - 2.5rem), 77rem);
+  margin: 3rem auto 4rem;
+}
+
+h1, h2 {
+  line-height: 1.2;
+  letter-spacing: -.02em;
+}
+
+h1 {
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  margin: 0 0 .5rem;
+}
+
+h2 {
+  font-size: 1.5rem;
+  margin: 0 0 .75rem;
+}
+
+p { max-width: 70ch; margin: 0 0 1rem; }
+
+.tagline {
+  font-size: clamp(1.125rem, 2.5vw, 1.4rem);
+  font-weight: 600;
+}
+
+.primary-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .7rem;
+}
+
+.link-separator { color: #637589; }
+
+.overview-figure {
+  margin: 2.5rem 0;
+}
+
+.overview-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #d6dee6;
+  border-radius: .4rem;
+}
+
+.gallery { max-width: 65rem; }
+.gallery header { margin: 1.5rem 0 2rem; }
+.gallery section { margin-top: 2rem; }
+
+.examples-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: .75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.examples-list a {
+  display: block;
+  height: 100%;
+  padding: .9rem 1rem;
+  border-radius: .35rem;
+  border: 1px solid #d6dee6;
+  background: #f7f9fb;
+  font-weight: 600;
+}
+
+.examples-list a:hover { background: #eef4f9; }
+
+@media (max-width: 640px) {
+  .site-main { margin-top: 2rem; }
+  .overview-figure { margin: 1.75rem 0; }
+}

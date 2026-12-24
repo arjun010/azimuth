@@ -1,23 +1,34 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-	<meta charset="utf-8">
-	<title>Accessible Dashboards Project Master Page</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Azimuth — Accessible dashboard authoring</title>
+  <link rel="stylesheet" href="./assets/site.css">
 </head>
 <body>
-	<h3>Design Probes:</h3>
-	<ul>
-		<li><a href="examples/colleges/index.html">Colleges</a></li>
-		<li><a href="examples/acs/index.html">American Community Survey</a></li>
-		<li><a href="examples/olympics/index.html">Olympic Medal Winners</a></li>
-		<li><a href="examples/flight-delays/index.html">Flight Delays</a></li>
-		<li><a href="examples/sales-geo-analysis/index.html">Sales</a></li>
-		<li><a href="examples/diabetes/index.html">Diabetes</a></li>
-		<li><a href="examples/superstore/index.html">Superstore</a></li>
-		<li><a href="examples/504/index.html">504</a></li>
-		<li><a href="examples/covid/index.html">COVID-19 case counts</a></li>
-	</ul>
-	<h3>External rendering</h3>
-	<p><a href="examples/vega-lite/index.html">Vega-Lite COVID-19 charts with an Azimuth description</a></p>
+  <main class="site-main">
+    <header class="intro">
+      <h1>Azimuth</h1>
+      <p class="tagline">Designing accessible dashboards for screen reader users</p>
+      <p>Azimuth is a JavaScript library that turns a dashboard specification and data into an interactive dashboard, an overview, and a description of what changes when users filter the data.</p>
+      <nav class="primary-links" aria-label="Project links">
+        <a href="./examples/">Examples</a>
+        <span class="link-separator" aria-hidden="true">·</span>
+        <a href="https://github.com/arjun010/azimuth">GitHub</a>
+        <span class="link-separator" aria-hidden="true">·</span>
+        <a href="https://arjun010.github.io/assets/papers/azimuth-assets23.pdf">Paper</a>
+      </nav>
+    </header>
+
+    <figure class="overview-figure">
+      <img src="./assets/azimuth-colleges.png" alt="Azimuth generates the Colleges dashboard and accessible descriptions from a spec with components and interactions. Selecting Public after Private updates the dashboard and generates a comparison of the changes.">
+    </figure>
+
+    <section aria-labelledby="use-azimuth">
+      <h2 id="use-azimuth">Use Azimuth</h2>
+      <p>The <a href="https://github.com/arjun010/azimuth#use-azimuth-on-your-own-page">GitHub README</a> includes a working example and the specification reference for using Azimuth with your own data.</p>
+    </section>
+  </main>
 </body>
 </html>

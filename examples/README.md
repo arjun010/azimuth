@@ -2,7 +2,7 @@
 
 Each example has an `index.html` with the mount elements and a `main.js` with the API calls. The `dashboard.json` describes the components and interactions. The `data.csv` contains the input rows. Examples with maps also include `maps.json`.
 
-From the project root, run `npm ci`, `npm run build`, and `python3 -m http.server 8000`, then choose an example from the [local index](http://localhost:8000/). The examples load the same files in `dist/` that you can use on your own site.
+From the project root, run `npm ci`, `npm run build`, and `python3 -m http.server 8000`, then choose an example from the [local index](http://localhost:8000/examples/). The examples load the same files in `dist/` that you can use on your own site.
 
 ## Start with these examples
 
