@@ -1,0 +1,149 @@
+{
+  "title": "Sales Summary",
+  "components": [
+    {
+      "id": "total-sales",
+      "startRow": 1,
+      "startCol": 1,
+      "type": "KPI",
+      "title": "Total Sales",
+      "columns": 4,
+      "rows": 2,
+      "params": {
+        "value": {
+          "field": "Sales",
+          "aggregate": "sum"
+        }
+      }
+    },
+    {
+      "id": "total-profit",
+      "startRow": 1,
+      "startCol": 5,
+      "type": "KPI",
+      "title": "Total Profit",
+      "columns": 4,
+      "rows": 2,
+      "params": {
+        "value": {
+          "field": "Profit",
+          "aggregate": "sum"
+        }
+      }
+    },
+    {
+      "id": "total-quantity",
+      "startRow": 1,
+      "startCol": 9,
+      "type": "KPI",
+      "title": "Total Quantity",
+      "columns": 4,
+      "rows": 2,
+      "params": {
+        "value": {
+          "field": "Quantity",
+          "aggregate": "sum"
+        }
+      }
+    },
+    {
+      "id": "sales-by-state",
+      "startRow": 3,
+      "startCol": 1,
+      "type": "chart",
+      "title": "Sales by State",
+      "columns": 8,
+      "rows": 4,
+      "params": {
+        "chartType": "map",
+        "map": "us",
+        "region": {
+          "field": "State"
+        },
+        "color": {
+          "field": "Sales",
+          "aggregate": "sum"
+        }
+      }
+    },
+    {
+      "id": "orders-by-region",
+      "startRow": 3,
+      "startCol": 9,
+      "type": "chart",
+      "title": "Order breakdown by Region",
+      "columns": 4,
+      "rows": 4,
+      "params": {
+        "chartType": "pie",
+        "color": {
+          "field": "Region"
+        },
+        "angle": {
+          "field": "Quantity",
+          "aggregate": "sum"
+        }
+      }
+    },
+    {
+      "id": "sales-by-region-and-segment",
+      "startRow": 7,
+      "startCol": 1,
+      "type": "chart",
+      "title": "Sales breakdown by Region and Segment",
+      "columns": 6,
+      "rows": 4,
+      "params": {
+        "chartType": "bar",
+        "x": {
+          "field": "Region",
+          "title": "Region"
+        },
+        "y": {
+          "field": "Sales",
+          "title": "Sales",
+          "aggregate": "sum"
+        },
+        "color": {
+          "field": "Segment"
+        },
+        "arrangement": "stacked",
+        "topN": 10,
+        "sort": "descending"
+      }
+    },
+    {
+      "id": "sales-by-region-and-product-type",
+      "startRow": 7,
+      "startCol": 7,
+      "type": "chart",
+      "title": "Sales breakdown by Region and Product Type",
+      "columns": 6,
+      "rows": 4,
+      "params": {
+        "chartType": "bar",
+        "x": {
+          "field": "Region",
+          "title": "Region"
+        },
+        "y": {
+          "field": "Sales",
+          "title": "Sales",
+          "aggregate": "sum"
+        },
+        "color": {
+          "field": "Type"
+        },
+        "arrangement": "stacked",
+        "topN": 10,
+        "sort": "descending"
+      }
+    }
+  ],
+  "interactions": [
+    {
+      "source": "orders-by-region",
+      "targets": "*"
+    }
+  ]
+}

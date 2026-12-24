@@ -1,0 +1,145 @@
+{
+  "title": "American Community Survey Results 2015",
+  "components": [
+    {
+      "id": "population-by-state",
+      "startRow": 1,
+      "startCol": 1,
+      "type": "chart",
+      "title": "Population by State",
+      "columns": 12,
+      "rows": 4,
+      "params": {
+        "chartType": "map",
+        "map": "us",
+        "region": {
+          "field": "State"
+        },
+        "color": {
+          "field": "Population",
+          "aggregate": "sum"
+        }
+      }
+    },
+    {
+      "id": "average-income",
+      "startRow": 5,
+      "startCol": 1,
+      "type": "KPI",
+      "title": "Average Income",
+      "columns": 4,
+      "rows": 1,
+      "params": {
+        "value": {
+          "field": "Income",
+          "aggregate": "mean"
+        }
+      }
+    },
+    {
+      "id": "average-poverty",
+      "startRow": 5,
+      "startCol": 5,
+      "type": "KPI",
+      "title": "Average Poverty",
+      "columns": 4,
+      "rows": 1,
+      "params": {
+        "value": {
+          "field": "Poverty",
+          "aggregate": "mean"
+        }
+      }
+    },
+    {
+      "id": "average-transit-score",
+      "startRow": 5,
+      "startCol": 9,
+      "type": "KPI",
+      "title": "Average Transit Score",
+      "columns": 4,
+      "rows": 1,
+      "params": {
+        "value": {
+          "field": "Transit",
+          "aggregate": "mean"
+        }
+      }
+    },
+    {
+      "id": "population-by-gender",
+      "startRow": 6,
+      "startCol": 1,
+      "type": "chart",
+      "title": "Population by Gender",
+      "columns": 6,
+      "rows": 3,
+      "params": {
+        "chartType": "pie",
+        "color": {
+          "field": "Gender"
+        },
+        "angle": {
+          "field": "Population by Gender",
+          "title": "Population",
+          "aggregate": "sum"
+        },
+        "transform": [
+          {
+            "fold": [
+              "Men",
+              "Women"
+            ],
+            "as": [
+              "Gender",
+              "Population by Gender"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "population-by-ethnicity",
+      "startRow": 6,
+      "startCol": 7,
+      "type": "chart",
+      "title": "Population by Ethnicity",
+      "columns": 6,
+      "rows": 3,
+      "params": {
+        "chartType": "pie",
+        "color": {
+          "field": "Ethnicity"
+        },
+        "angle": {
+          "field": "Population by Ethnicity",
+          "title": "Population",
+          "aggregate": "sum"
+        },
+        "transform": [
+          {
+            "fold": [
+              "Asian",
+              "Black",
+              "Hispanic",
+              "Native",
+              "Pacific",
+              "White"
+            ],
+            "as": [
+              "Ethnicity",
+              "Population by Ethnicity"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "interactions": [
+    {
+      "source": "population-by-state",
+      "targets": "*",
+      "field": "State"
+    }
+  ]
+}

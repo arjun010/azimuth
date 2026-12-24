@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Azimuth browser checks</title>
+<p id="result">Running</p>
+<script src="../node_modules/highcharts/highcharts.js"></script>
+<script src="../node_modules/highcharts/modules/accessibility.js"></script>
+<script type="module">
+import azimuth from "../dist/azimuth.js";
+const output = document.querySelector('#result');
+const assert = (value,message) => { if (!value) throw new Error(message); };
+
+async function open(path) {
+  const frame = document.createElement('iframe');
+  frame.width = '1280';
+  frame.height = '720';
+  const loaded = new Promise(resolve=>frame.addEventListener('load',resolve,{once:true}));
+  frame.src = path;
+  document.body.append(frame);
+  await loaded;
+  const doc = frame.contentDocument;
+  const ready = () => doc.querySelector('#overview h2') &&
+    (doc.querySelector('#shortcuts h2') || doc.querySelector('#vega-view .daily_marks'));
+  const error = () => doc.querySelector('body > p[role="alert"]');
+  const deadline = performance.now()+2500;
+  while (!ready() && !error() && performance.now()<deadline) {
+    await new Promise(resolve=>setTimeout(resolve,25));
+  }
+  assert(ready() && !error(),path+' failed: '+(error()?.textContent ?? 'Dashboard did not finish rendering'));
+  return {frame,doc};
+}
+
+try {
+  const examples = await (await fetch('../examples/index.json')).json();
+  for (const {slug} of examples) {
+    const {frame,doc} = await open('../examples/'+slug+'/index.html');
+    const spec = await (await fetch('../examples/'+slug+'/dashboard.json')).json();
+    assert(!('description' in spec),slug+': overview must be generated from the spec and data');
+    const charts = spec.components.filter(component=>component.type==='chart');
+    assert([...doc.querySelectorAll('#shortcuts kbd')].some(key=>key.textContent==='Alt + M'),
+      slug+': default keyboard help missing');
+    const overview = doc.querySelector('#overview');
+    const sections = new Map([...overview.querySelectorAll('h2')].map(heading=>[heading.textContent,heading.nextElementSibling]));
+    for (const title of ['Summary','Data Facts','Layout Summary']) {
+      assert(sections.has(title),slug+': missing '+title);
+    }
+    assert(doc.querySelector('#overview ul li'),slug+': empty overview');
+    assert(doc.querySelector('#changes h2')?.textContent==='Change Description',slug+': missing Change Description');
+    const filters = [...doc.querySelectorAll('#dashboard fieldset legend')].map(legend=>legend.textContent);
+    const summary = sections.get('Summary').textContent;
+    assert(summary.startsWith(spec.title+' is ') && filters.every(field=>summary.includes(field)),
+      slug+': generated summary must name the dashboard and its filter fields');
+    if (filters.length) {
+      const fieldList = new Intl.ListFormat('en-US').format(filters);
+      assert(summary.match(/ interactive filter form controls? for the data fields?: (.*)$/)?.[1]===fieldList+'.',
+        slug+': the Summary should list just the filter fields once');
+    }
+    if (slug==='flight-delays') {
+      assert(summary==='Flight Delays is an interactive dashboard containing 4 blocks, including 3 charts and 1 data summary statistic. The dashboard contains 3 interactive filter form controls for the data fields: Month, Cancellation Reason, and Origin Airport.',
+        'Flight Delays should name each of its three filter widgets exactly once');
+    }
+    const layoutIntro = sections.get('Layout Summary');
+    const canvasBlocks = [...doc.querySelectorAll('#dashboard .az-block')];
+    const rowCount = new Set(canvasBlocks.map(block=>block.style.gridRowStart)).size;
+    assert(layoutIntro.textContent.includes('grid with '+rowCount+' row'),slug+': layout has the wrong row count');
+    assert(layoutIntro.querySelector('a[href="#azimuth-canvas"]'),slug+': missing canvas link');
+    if (filters.length) assert(layoutIntro.querySelector('a[href="#azimuth-filters"]'),slug+': missing filter link');
+    const layoutRows = layoutIntro.nextElementSibling;
+    const blockLinks = [...layoutRows.querySelectorAll('a')];
+    assert(layoutRows.children.length===rowCount,slug+': expected one layout list item per row');
+    assert(blockLinks.length===canvasBlocks.length,slug+': expected one link per canvas block');
+    blockLinks.forEach((link,index)=>{
+      const target = doc.getElementById(decodeURIComponent(link.hash.slice(1)));
+      assert(target===canvasBlocks[index] && target.querySelector('h3').textContent===link.textContent,
+        slug+': wrong layout link or block order for '+link.textContent);
+    });
+    if (slug==='superstore') {
+      assert(layoutRows.textContent.includes('covering half of the width'),
+        'Superstore must describe the width of half-width charts');
+    }
+    const map = frame.contentWindow.Highcharts.charts.find(chart=>chart?.options.chart.type==='map');
+    if (map) assert(map.series[0].points.some(point=>point.value>0),slug+': map did not join its data');
+    const first = [...doc.querySelectorAll('.az-filters select')].find(widget=>widget.options.length>1);
+    if (first) {
+      const option = [...first.options].find(option=>option.value && !option.disabled);
+      option.selected=true;
+      first.dispatchEvent(new frame.contentWindow.Event('change',{bubbles:true}));
+      const changeStatus = doc.querySelector('#changes [role="status"]');
+      assert(changeStatus.textContent.includes('blocks updated'),slug+': filter did not update the change description');
+      if (slug==='504') {
+        const facts = [...changeStatus.querySelectorAll('li')].map(item=>item.textContent);
+        assert(changeStatus.textContent.includes('5 blocks updated') &&
+          facts.some(fact=>fact.includes('average Disabled Percent')) &&
+          facts.some(fact=>fact.startsWith('State:') && fact.includes('total Disabled Percent')) &&
+          facts.every(fact=>!fact.startsWith('State:') || !fact.includes('total Disabled Count')),
+          'The generated State widget should update all five blocks and report the average and bar facts');
+      }
+      doc.querySelector('#dashboard button').click();
+    }
+    assert(doc.querySelectorAll('.highcharts-container').length === charts.length,slug+': expected original Highcharts output');
+    for (const chart of frame.contentWindow.Highcharts.charts.filter(Boolean)) {
+      const title = chart.title.textStr;
+      const block = chart.renderTo.closest('.az-block');
+      const headings = [...block.querySelectorAll('h1,h2,h3,h4,h5,h6,[role="heading"]')];
+      assert(headings.length===1 && headings[0].tagName==='H3' && headings[0].textContent===title,
+        slug+': '+title+' must have exactly one component heading');
+      const before = chart.renderTo.querySelector('[id^="highcharts-screen-reader-region-before"]');
+      const after = chart.renderTo.querySelector('[id^="highcharts-screen-reader-region-after"]');
+      assert(before?.textContent.includes('chart') || before?.textContent.includes('Map of'),
+        slug+': '+title+' is missing the chart type description');
+      assert(before.querySelector('button')?.textContent.includes('View as data table') &&
+        after?.textContent.includes('End of interactive chart'),
+        slug+': '+title+' lost its data table control or end marker');
+      assert(chart.renderTo.querySelector('.highcharts-point[aria-label]') &&
+        chart.options.accessibility.keyboardNavigation.enabled &&
+        chart.accessibility?.keyboardNavigation?.tabindexContainer.getAttribute('tabindex')==='0',
+        slug+': '+title+' lost accessible point labels or keyboard navigation');
+    }
+    if (slug==='flight-delays') {
+      const cityChart = frame.contentWindow.Highcharts.charts.find(chart=>chart?.title.textStr==='Destination Cities with Most Cancellations');
+      assert(cityChart.xAxis[0].axisTitle.textStr==='City','Flight Delays must label its destination city axis correctly');
+    }
+    if (slug==='sales-geo-analysis') {
+      const salesChart = frame.contentWindow.Highcharts.charts.find(chart=>chart?.title.textStr==='Most selling sub-categories');
+      assert(salesChart.xAxis[0].axisTitle.textStr==='Sub-Category' && salesChart.yAxis[0].axisTitle.textStr==='Sales',
+        'Regional Sales must label its category and value axes correctly');
+    }
+    if (slug==='superstore') {
+      const pie = frame.contentWindow.Highcharts.charts.find(chart=>chart?.title.textStr==='Order breakdown by Region');
+      assert(pie.series[0].name==='Quantity','Superstore pie must name the quantity measure');
+    }
+    if (slug==='covid') {
+      const Highcharts = frame.contentWindow.Highcharts;
+      const chartFor = title => Highcharts.charts.find(chart=>chart?.title.textStr===title);
+      const scatter = chartFor('Total New Cases by Date and Country/Region');
+      const barTitle = 'Total New Cases by Country/Region';
+      const totals = () => Object.fromEntries(chartFor(barTitle).series[0].points.map(point=>[point.name,point.y]));
+      assert(scatter.options.chart.type==='scatter' && scatter.xAxis[0].options.type==='datetime' &&
+        scatter.series.length===6 && scatter.series.reduce((total,series)=>total+series.points.length,0)===174,
+        'COVID should render all daily observations with a series per country');
+      assert(chartFor(barTitle).options.chart.type==='bar' && totals().US===568573,
+        'COVID should render the original country totals');
+      const firstDate = '2020-03-15';
+      const secondDate = '2020-03-16';
+      const dates = doc.querySelector('.az-filters select');
+      assert(dates.multiple && dates.options.length===29,'COVID should generate a Date filter for the full date range');
+      const pointFor = (date,country) => scatter.series.find(series=>series.name===country).points.find(point=>point.name===date);
+      pointFor(firstDate,'France').firePointEvent('click',{});
+      assert(dates.selectedOptions[0].value===firstDate &&
+        scatter.series.every(series=>series.points.find(point=>point.name===firstDate)?.selected),
+        'Selecting one point should select its date across all countries');
+      assert(totals().France===30 && totals().US===234 && Object.keys(totals()).length===6,
+        'The selected date should filter the totals for all six countries');
+      pointFor(secondDate,'Germany').firePointEvent('click',{ctrlKey:true});
+      assert([...dates.selectedOptions].map(option=>option.value).join()===firstDate+','+secondDate &&
+        totals().France===2164 && totals().US===1701,
+        'Selecting two dates should aggregate both days across all countries');
+      assert(doc.querySelector('#changes [role="status"]').textContent.includes('Date: '+firstDate+', '+secondDate),
+        'COVID should describe the selected date filter');
+      doc.querySelector('#dashboard button').click();
+      assert(totals().US===568573 && dates.selectedOptions.length===0,'COVID reset should restore all dates');
+    }
+    if (slug==='acs') {
+      const currentMap = frame.contentWindow.Highcharts.charts.find(chart=>chart?.options.chart.type==='map');
+      const florida = currentMap.series[0].points.find(point=>point.name==='Florida' && point.value>0);
+      assert(florida,'ACS missing Florida map point');
+      florida.firePointEvent('click',{});
+      const widget = doc.querySelector('.az-filters select');
+      assert([...widget.selectedOptions].some(option=>option.value==='Florida'),'Map selection did not synchronize the State widget');
+      assert(doc.querySelector('#changes [role="status"]').textContent.includes('5 blocks updated'),'Map selection did not update five targets');
+      const assertMapColor = point => {
+        const normalize = color => frame.contentWindow.Highcharts.color(color).get('rgb');
+        assert(point.selected,'Active state is not marked as selected');
+        assert(normalize(point.graphic.attr('fill'))===normalize(point.color),'Selected state lost its legend color');
+        assert(normalize(point.graphic.attr('stroke'))!==normalize(point.series.options.borderColor),
+          'Selected state has no distinct outline');
+      };
+      assertMapColor(florida);
+      doc.querySelector('#dashboard button').click();
+      assert(!florida.selected,'Reset left the map source selected');
+      const washington = [...widget.options].find(option=>option.value==='Washington');
+      washington.selected = true;
+      widget.dispatchEvent(new frame.contentWindow.Event('change',{bubbles:true}));
+      const updated = frame.contentWindow.Highcharts.charts.find(chart=>chart?.options.chart.type==='map');
+      assertMapColor(updated.series[0].points.find(point=>point.name==='Washington' && point.value>0));
+    }
+    if (slug==='diabetes') {
+      const Highcharts = frame.contentWindow.Highcharts;
+      const map = Highcharts.charts.find(chart=>chart?.options.chart.type==='map');
+      const texas = map.series[0].points.find(point=>point.name==='Texas');
+      texas.firePointEvent('click',{});
+      assert(texas.selected && Highcharts.color(texas.graphic.attr('stroke')).get('rgb')===Highcharts.color('#a65300').get('rgb'),
+        'The selected diabetes map point is missing its selection outline');
+      const bars = Highcharts.charts.find(chart=>chart?.title?.textStr==='Rates by Gender in each State');
+      assert(bars.series.length===2,'Texas selection should display both diabetes series');
+      for (const series of bars.series) {
+        const point = series.points[0];
+        assert(series.points.length===1 && point.name==='Texas' && !point.selected,
+          'The filtered bar should represent Texas without marking it as a filter source');
+        const fill = Highcharts.color(point.graphic.attr('fill')).get('rgb');
+        assert(fill===Highcharts.color(series.color).get('rgb'),'Texas bar does not match its legend color');
+      }
+    }
+    if (slug==='flight-delays') {
+      const stacked = frame.contentWindow.Highcharts.charts.find(chart=>chart?.title?.textStr.startsWith('Destination Cities'));
+      assert(stacked.series.find(series=>series.name==='Weather')?.color==='#2caffe','Weather does not match the paper’s color');
+    }
+    if (slug==='olympics') {
+      const chart = frame.contentWindow.Highcharts.charts.find(item=>item?.title?.textStr==='Medal breakdown by Country');
+      const point = chart.series[0].points[0];
+      point.onMouseOver();
+      point.onMouseOut();
+      point.onMouseOver();
+      const country = doc.querySelector('.az-filters select');
+      const selected = [...country.options].find(option=>option.value==='China');
+      selected.selected = true;
+      const errors = [];
+      frame.contentWindow.addEventListener('error',event=>errors.push(event.message));
+      country.dispatchEvent(new frame.contentWindow.Event('change',{bubbles:true}));
+      assert(errors.length===0,'Olympics hover followed by filter threw: '+errors.join(', '));
+      assert(doc.querySelectorAll('.highcharts-container').length===charts.length,'Olympics filter removed a chart');
+      assert(doc.querySelector('#changes [role="status"]').textContent.includes('Country: China'),'Olympics change description did not update');
+    }
+    if (slug==='colleges') {
+      const comparison = doc.querySelector('input[value="comparison"]');
+      const summary = doc.querySelector('input[value="summary"]');
+      const altM = (target, repeat = false) => target.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', {
+        code:'KeyM',key:'m',altKey:true,bubbles:true,cancelable:true,repeat
+      }));
+      assert(summary.checked,'Summary should start selected');
+      assert(altM(doc.body)===false && comparison.checked,'Alt+M should work before focusing a dashboard control');
+      altM(doc.body,true);
+      assert(comparison.checked,'Holding Alt+M should not repeatedly toggle');
+      altM(doc.body);
+      assert(summary.checked,'Alt+M should toggle back from Comparison');
+      const mapRow = [...layoutRows.children].find(row=>row.textContent.includes('Count of Colleges by State'));
+      assert(mapRow.textContent.includes('Count of Colleges by State on the left covering two thirds of the width') &&
+        mapRow.textContent.includes('College Type Breakdown on the right covering one third of the width'),
+        'Colleges must describe the map and pie positions and widths');
+      const links = [...doc.querySelectorAll('#overview a')];
+      for (const [name,id] of [['Average Applicants','average-applicants'],['Count of Colleges by State','colleges-by-state']]) {
+        const link = links.find(candidate=>candidate.textContent===name);
+        assert(link?.hash.endsWith('block-'+id),name+' has an incorrect destination');
+        link.click();
+        assert(doc.activeElement?.id.endsWith('block-'+id),name+' did not receive focus');
+      }
+      const type = [...doc.querySelectorAll('.az-filters select')].find(widget=>widget.parentElement.querySelector('legend').textContent==='College Type');
+      type.focus();
+      for (const selection of ['Private','Public']) {
+        for (const option of type.options) option.selected = option.value===selection;
+        type.dispatchEvent(new frame.contentWindow.Event('change',{bubbles:true}));
+      }
+      const status = doc.querySelector('#changes [role="status"]');
+      assert(status.textContent.includes('average Applicants is 10043.46.'),'Incorrect Public summary');
+      altM(type);
+      assert(comparison.checked && doc.activeElement===type,'Alt+M should update the radio without moving focus');
+      assert(status.textContent.startsWith('Change description mode: Comparison. '),
+        'Alt+M should announce Comparison in the live region while retaining focus');
+      assert(status.textContent.includes('replaced Stanford University'),'Comparison did not name the prior minimum');
+      assert(!status.textContent.includes('Dartmouth College'),'Comparison used the prior maximum');
+      const reset = doc.querySelector('#dashboard button');
+      reset.focus();
+      reset.click();
+      assert(doc.activeElement===reset,'Reset lost focus');
+      const pie = frame.contentWindow.Highcharts.charts.find(chart=>chart?.title.textStr==='College Type Breakdown');
+      await new Promise(resolve=>setTimeout(resolve,80));
+      pie.accessibility.keyboardNavigation.tabindexContainer.focus();
+      const pointLabels = [];
+      for (const [key,code] of [['ArrowRight',39],['ArrowRight',39],['ArrowLeft',37]]) {
+        doc.activeElement.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown',{
+          key,keyCode:code,which:code,bubbles:true,cancelable:true
+        }));
+        pointLabels.push(doc.activeElement.getAttribute('aria-label'));
+      }
+      assert(['Private, 841','Public, 476'].every(label=>pointLabels.some(point=>point?.includes(label))),
+        'Highcharts keyboard navigation did not reach both data points: '+JSON.stringify(pointLabels));
+      const tableButton = pie.renderTo.querySelector('[id^="highcharts-screen-reader-region-before"] button');
+      tableButton.click();
+      const table = doc.querySelector('.highcharts-data-table table');
+      assert(tableButton.getAttribute('aria-expanded')==='true' &&
+        table?.textContent.includes('Private841') && table.textContent.includes('Public476'),
+        'Highcharts accessible data table did not open with the chart data');
+    }
+    frame.remove();
+  }
+  const standalone = await open('../examples/vega-lite/index.html');
+  const external = standalone.doc;
+  const externalSpec = await (await fetch('../examples/vega-lite/dashboard.json')).json();
+  assert(!('description' in externalSpec),'Vega-Lite must generate its overview from the spec and data');
+  assert(!external.querySelector('#overview a'),'Standalone overview has dashboard links');
+  assert(!external.querySelector('.highcharts-container'),'Standalone description mounted a Highcharts chart');
+  assert(!standalone.frame.contentWindow.Highcharts,'The description-only example should run without loading Highcharts');
+  assert(!external.querySelector('#dashboard, #shortcuts, #changes'),'Standalone example mounted Azimuth controls');
+  const layoutHeading = [...external.querySelectorAll('#overview h2')].find(heading=>heading.textContent==='Layout Summary');
+  const layoutIntro = layoutHeading.nextElementSibling;
+  assert(layoutIntro.textContent.includes('grid with 2 rows'), 'Standalone layout missing its row count');
+  const layoutRows = [...layoutIntro.nextElementSibling.querySelectorAll('li')].map(row=>row.textContent);
+  assert(layoutRows.length===2,'Standalone layout must describe two rows');
+  assert(layoutRows[0]==='The first row contains a scatterplot titled Total New Cases by Date and Country/Region.',
+    'Standalone layout missing the first row’s chart type and title');
+  assert(layoutRows[1]==='The second row contains a bar chart titled Total New Cases by Country/Region.',
+    'Standalone layout missing the second row’s chart type and title');
+  const points = external.querySelector('#vega-view .daily_marks');
+  const bars = external.querySelector('#vega-view .totals_marks');
+  assert(points && bars,'Vega-Lite did not render both views');
+  const beforeBrush = bars.innerHTML;
+  const bounds = points.getBoundingClientRect();
+  const win = standalone.frame.contentWindow;
+  const pointer = (type,target,x,buttons) => target.dispatchEvent(new win.PointerEvent(type,{
+    bubbles:true,clientX:x,clientY:bounds.y+bounds.height/2,button:0,buttons,pointerId:1,pointerType:'mouse',isPrimary:true
+  }));
+  pointer('pointerdown',external.elementFromPoint(bounds.x+5,bounds.y+bounds.height/2) ?? points,bounds.x+5,1);
+  pointer('pointermove',win,bounds.x+bounds.width/3,1);
+  pointer('pointerup',win,bounds.x+bounds.width/3,0);
+  await new Promise(resolve=>setTimeout(resolve,80));
+  assert(bars.innerHTML!==beforeBrush,'Vega-Lite brush did not update the external bar chart');
+  standalone.frame.remove();
+  const overview = document.createElement('section');
+  const changes = document.createElement('section');
+  document.body.append(overview,changes);
+  const spec = {title:'First dashboard',components:[{id:'total',type:'KPI',title:'Total',params:{value:{field:'Count',aggregate:'sum'}}}]};
+  await azimuth.init(spec,[{Count:5}]);
+  azimuth.generateDescription(overview,false);
+  azimuth.generateChangeDescription(changes);
+  document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyM',altKey:true,bubbles:true,cancelable:true}));
+  assert(changes.querySelector('input[value="comparison"]').checked,'First dashboard did not change mode');
+  const modeStatus = changes.querySelector('[role="status"]');
+  assert(modeStatus.textContent.startsWith('Change description mode: Comparison. ') &&
+    modeStatus.textContent.includes('Filter the dashboard to see what changes.') &&
+    modeStatus.getAttribute('aria-live')==='polite' &&
+    modeStatus.getAttribute('aria-atomic')==='true',
+    'Comparison should be announced even before filtering');
+  changes.querySelector('input[value="summary"]').click();
+  assert(modeStatus.textContent.startsWith('Change description mode: Summary. '),
+    'The radio button should announce Summary too');
+  await azimuth.init({...spec,title:'Second dashboard'},[{Count:9}]);
+  assert(!overview.childNodes.length && !changes.childNodes.length,'Reinitialization left the old dashboard mounted');
+  azimuth.generateDescription(overview,false);
+  azimuth.generateChangeDescription(changes);
+  assert(overview.textContent.includes('Second dashboard') && overview.textContent.includes('9.00'),'Replacement dashboard used stale data');
+  assert(changes.querySelector('input[value="summary"]').checked,'Replacement dashboard inherited the previous mode');
+  assert(changes.querySelector('[role="status"]').textContent.startsWith('Change description mode: Summary. '),
+    'A new dashboard should have a Summary live region');
+  const dashboard = document.createElement('section');
+  const help = document.createElement('section');
+  document.body.append(dashboard,help);
+  const filterSpec = {...spec,
+    components:[...spec.components,{id:'category',type:'widget',params:{field:'Category',widgetType:'singleSelect'}}],
+    interactions:[{source:'category',targets:['total']}]
+  };
+  const rows = [{Count:9,Category:'One'},{Count:4,Category:'Two'}];
+  const press = (code,modifiers) => document.body.dispatchEvent(new KeyboardEvent('keydown',{
+    code,...modifiers,bubbles:true,cancelable:true
+  }));
+  await azimuth.init(filterSpec,rows,{
+    shortcuts:{toggleDescriptionMode:'Control+Shift+D',resetFilters:false}
+  });
+  azimuth.generateDashboard(dashboard);
+  azimuth.generateChangeDescription(changes);
+  azimuth.generateKeyboardShortcuts(help);
+  const labels = [...help.querySelectorAll('kbd')].map(key=>key.textContent);
+  assert(labels.includes('Control + Shift + D') && labels.includes('Alt + /'),'Custom and inherited bindings missing from help');
+  assert(!labels.includes('Alt + M') && !labels.includes('Alt + X'),'Help includes replaced or disabled bindings');
+  azimuth.setFilter('Category',['One']);
+  assert(press('KeyX',{altKey:true}) && dashboard.querySelector('select').value==='One','Disabled reset shortcut still runs');
+  assert(press('KeyM',{altKey:true}) && changes.querySelector('input[value="summary"]').checked,'Old toggle binding still runs');
+  assert(!press('KeyD',{ctrlKey:true,shiftKey:true}) && changes.querySelector('input[value="comparison"]').checked,
+    'Custom toggle did not run');
+  dashboard.querySelector('button').click();
+  assert(dashboard.querySelector('select').value==='','Reset button failed after disabling its shortcut');
+  await azimuth.init(filterSpec,rows,{shortcuts:false});
+  azimuth.generateChangeDescription(changes);
+  azimuth.generateKeyboardShortcuts(help);
+  assert(help.hidden && press('KeyM',{altKey:true}),'Disabling all shortcuts left help or bindings active');
+  const gridSpec = {title:'Mixed layout',components:[
+    {id:'right',type:'KPI',title:'Right metric',startRow:1,startCol:5,columns:8,rows:2,params:{value:{field:'Count'}}},
+    {id:'next',type:'KPI',title:'Next metric',columns:8,rows:1,params:{value:{field:'Count'}}},
+    {id:'left',type:'KPI',title:'Left metric',columns:4,rows:1,params:{value:{field:'Count'}}}
+  ]};
+  await azimuth.init(gridSpec,rows);
+  azimuth.generateDashboard(dashboard);
+  azimuth.generateDescription(overview);
+  const blocks = [...dashboard.querySelectorAll('.az-block')];
+  assert(blocks.map(block=>block.id).join() === 'azimuth-block-left,azimuth-block-right,azimuth-block-next',
+    'Mixed grid DOM order does not match visual placement');
+  assert(blocks[1].style.gridColumn==='5 / span 8' && blocks[1].style.gridRow==='1 / span 2' &&
+    blocks[2].style.gridRow==='3 / span 1','Mixed grid did not apply coordinates and spans');
+  assert([...overview.querySelectorAll('li a')].map(link=>link.textContent).join() === 'Left metric,Right metric,Next metric',
+    'Layout Summary order does not match the mixed grid');
+  const layoutComponents = [[2,10],[3,6,3],[1,1,5,2,3]].flatMap((widths,row)=>
+    widths.map((columns,index)=>({
+      id:'width-'+row+'-'+index,type:'chart',title:'ABCDE'[index],columns,rows:1,
+      startRow:row+1,startCol:widths.slice(0,index).reduce((sum,width)=>sum+width,1),
+      params:{chartType:'bar',x:{field:'Count',aggregate:'sum'},y:{field:'Category'}}
+    })).reverse()
+  );
+  await azimuth.init({title:'Layout wording',components:layoutComponents},rows);
+  azimuth.generateDescription(overview);
+  const summaries = [...overview.lastElementChild.children];
+  assert(summaries[0].textContent==='The first row contains a bar chart titled A on the left covering about 20% of the width and a bar chart titled B on the right covering about 80% of the width.',
+    'A two-block split should use complementary approximate percentages');
+  assert(summaries[1].textContent==='From left to right, the second row contains a bar chart titled A covering 25% of the width, a bar chart titled B covering half of the width, and a bar chart titled C covering 25% of the width.',
+    'Three-block rows should describe widths in left-to-right order');
+  assert(summaries[2].textContent==='From left to right, the third row contains five bar charts titled A, B, C, D, and E.',
+    'Long rows should group matching chart types and omit widths');
+  assert([...summaries[2].querySelectorAll('a')].map(link=>link.textContent).join()==='A,B,C,D,E',
+    'A grouped layout summary must keep individual links in reading order');
+  const channelSpec = {...spec,components:[...spec.components,
+    {id:'by-region',type:'chart',title:'Count by region',params:{
+      chartType:'bar',arrangement:'stacked',x:{field:'Count',aggregate:'sum',title:'Count'},
+      y:{field:'Region',title:'Region'},color:{field:'Category'}
+    }}
+  ],interactions:[{source:'by-region',field:'Category',targets:['total']}]};
+  await azimuth.init(channelSpec,rows.map(row=>({...row,Region:'West'})));
+  azimuth.generateDashboard(dashboard);
+  const chart = Highcharts.charts.find(candidate=>candidate?.title.textStr==='Count by region');
+  assert(chart?.inverted && chart.series[0].options.stacking==='normal','Expected horizontal stacked bars');
+  assert(chart.xAxis[0].axisTitle.textStr==='Region' && chart.yAxis[0].axisTitle.textStr==='Count',
+    'Horizontal bar axis titles were swapped');
+  chart.series[1].points[0].firePointEvent('click',{});
+  assert(dashboard.querySelector('select').value==='Two','Series selection did not update its widget');
+  assert(dashboard.querySelector('.az-metric').textContent==='4.00','Series selection did not filter its target');
+  const comboRows = [
+    {Airline:'Delta',Reason:'Weather',Count:3},
+    {Airline:'Delta',Reason:'Carrier',Count:50},
+    {Airline:'United',Reason:'Weather',Count:70},
+    {Airline:'United',Reason:'Carrier',Count:5}
+  ];
+  const comboSpec = {title:'Exact combinations',components:[
+    ...spec.components,
+    {id:'airline',type:'widget',params:{field:'Airline',widgetType:'multiSelect'}},
+    {id:'by-airline',type:'chart',title:'By airline',params:{
+      chartType:'bar',arrangement:'stacked',x:{field:'Airline'},y:{field:'Count',aggregate:'sum'},color:{field:'Reason'}
+    }},
+    {id:'by-reason',type:'chart',title:'By reason',params:{
+      chartType:'bar',arrangement:'stacked',x:{field:'Reason'},y:{field:'Count',aggregate:'sum'},color:{field:'Airline'}
+    }}
+  ],interactions:[
+    {source:'airline',targets:['total']},
+    {source:'by-airline',targets:['total']},
+    {source:'by-reason',fields:['Reason','Airline'],targets:['total']}
+  ]};
+  await azimuth.init(comboSpec,comboRows);
+  azimuth.generateDashboard(dashboard);
+  azimuth.generateDescription(overview);
+  azimuth.generateChangeDescription(changes);
+  const widgetFor = name => [...dashboard.querySelectorAll('fieldset')].find(fieldset=>fieldset.querySelector('legend').textContent===name)?.querySelector('select');
+  const combination = widgetFor('Airline and Reason');
+  assert(combination?.multiple && combination.options.length===4 && dashboard.querySelectorAll('select').length===2,
+    'Chart interactions sharing a combination should generate a single multi-select widget');
+  const forward = Highcharts.charts.find(chart=>chart?.title.textStr==='By airline');
+  const reverse = Highcharts.charts.find(chart=>chart?.title.textStr==='By reason');
+  const pointFor = (chart,category,series) => chart.series.find(item=>item.name===series).points.find(point=>point.name===category);
+  const total = () => dashboard.querySelector('.az-metric').textContent;
+  pointFor(forward,'Delta','Weather').firePointEvent('click',{});
+  assert(total()==='3.00','A segment must filter by both categorical values');
+  pointFor(reverse,'Carrier','United').firePointEvent('click',{ctrlKey:true});
+  assert(total()==='8.00','Multi-select must include exact pairs, without crossing their values');
+  assert([...combination.selectedOptions].map(option=>option.textContent).join('|')==='Airline: Delta, Reason: Weather|Airline: United, Reason: Carrier',
+    'The compound widget must show the exact selected combination options');
+  assert(pointFor(forward,'Delta','Weather').selected && pointFor(forward,'United','Carrier').selected &&
+    !pointFor(forward,'Delta','Carrier').selected && !pointFor(forward,'United','Weather').selected,
+    'Only the selected combinations should be highlighted');
+  const comboDescription = changes.querySelector('[role="status"]').textContent;
+  assert(comboDescription.includes('(Airline: Delta, Reason: Weather) or (Airline: United, Reason: Carrier)'),
+    'The change description must name the exact pairs');
+  azimuth.setFilter('Airline',['Delta']);
+  assert(total()==='3.00','Independent scalar and combination filters should intersect');
+  azimuth.setFilter('Airline',[]);
+  azimuth.setFilter(['Reason','Airline'],[['Weather','United']]);
+  assert(total()==='70.00','Programmatic tuple values must follow the provided field order');
+  for (const option of combination.options) option.selected =
+    ['Airline: Delta, Reason: Weather','Airline: United, Reason: Carrier'].includes(option.textContent);
+  combination.dispatchEvent(new Event('change',{bubbles:true}));
+  assert(total()==='8.00','The generated compound widget must filter by exact pairs');
+  azimuth.resetFilters();
+  assert(total()==='128.00' && combination.selectedOptions.length===0,'Reset must clear all combination selections');
+  const explicitComboSpec = {...comboSpec,
+    components:[...comboSpec.components,{id:'pairs',type:'widget',params:{fields:['Reason','Airline'],widgetType:'singleSelect'}}],
+    interactions:[...comboSpec.interactions,{source:'pairs',targets:['total']}]
+  };
+  await azimuth.init(explicitComboSpec,comboRows);
+  azimuth.generateDashboard(dashboard);
+  const explicitCombo = widgetFor('Reason and Airline');
+  assert(explicitCombo && !explicitCombo.multiple && dashboard.querySelectorAll('select').length===2,
+    'An explicit compound widget should be reused by charts encoding its fields in either order');
+  const explicitForward = Highcharts.charts.find(chart=>chart?.title.textStr==='By airline');
+  pointFor(explicitForward,'Delta','Weather').firePointEvent('click',{});
+  assert(total()==='3.00' && explicitCombo.selectedOptions[0].textContent==='Reason: Weather, Airline: Delta',
+    'The chart must synchronize the declared tuple order of an explicit compound widget');
+  pointFor(explicitForward,'United','Carrier').firePointEvent('click',{ctrlKey:true});
+  assert(total()==='5.00' && explicitCombo.selectedOptions[0].textContent==='Reason: Carrier, Airline: United',
+    'A single-select combination widget should keep only one selected tuple');
+  const geographySpec = {title:'Missing geography',components:[
+    {id:'count-by-state',type:'chart',title:'Count by state',params:{
+      chartType:'map',map:'states',region:{field:'Category'},color:{field:'Count'}
+    }}
+  ]};
+  const messages = [];
+  const logInfo = console.info;
+  console.info = message => messages.push(message);
+  try {
+    await azimuth.init(geographySpec,rows);
+    azimuth.generateDescription(overview,false);
+    assert(messages.length===0,'Generating the overview should not log a map fallback');
+    azimuth.generateDashboard(dashboard);
+    const fallback = Highcharts.charts.find(candidate=>candidate?.title.textStr==='Count by state');
+    assert(fallback?.options.chart.type==='bar','Missing geography should render a horizontal bar chart');
+    azimuth.generateDashboard(dashboard);
+    assert(messages.length===1 && messages[0].includes('"count-by-state"') &&
+      messages[0].includes('"states"') && messages[0].includes('horizontal bar chart'),
+      'The fallback should log one info message with the component ID and geography key');
+  } finally {
+    console.info = logInfo;
+  }
+  const {us} = await (await fetch('../examples/colleges/maps.json')).json();
+  await azimuth.init(geographySpec,[{Category:'Massachusetts',Count:9}],{maps:{states:us}});
+  azimuth.generateDescription(overview,false);
+  dashboard.append('Existing dashboard content');
+  let missingMapsError;
+  try {
+    azimuth.generateDashboard(dashboard);
+  } catch (error) {
+    missingMapsError = error;
+  }
+  assert(missingMapsError?.message==='Azimuth: Map "count-by-state" requires Highcharts Maps. Load highmaps.js before calling generateDashboard.',
+    'A supplied map should report how to load Highcharts Maps');
+  assert(dashboard.textContent==='Existing dashboard content','Missing Highcharts Maps changed the dashboard mount');
+  azimuth.destroy();
+  output.textContent = 'Passed nine Highcharts examples (including COVID-19), external Vega-Lite brushing, controller reinitialization, shortcut configuration, explicit grid placement, channel-based series selection, map fallback, the Highcharts Maps error, chart accessibility, and exact combination filters';
+} catch (error) {
+  output.textContent = 'FAILED: '+error.stack;
+}
+</script>

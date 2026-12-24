@@ -1,0 +1,112 @@
+{
+  "title": "State-wise 504 data",
+  "components": [
+    {
+      "id": "total-students",
+      "startRow": 1,
+      "startCol": 1,
+      "type": "KPI",
+      "title": "Total Students",
+      "columns": 4,
+      "rows": 2,
+      "params": {
+        "value": {
+          "field": "Total Students",
+          "aggregate": "sum"
+        }
+      }
+    },
+    {
+      "id": "total-disabled",
+      "startRow": 1,
+      "startCol": 5,
+      "type": "KPI",
+      "title": "Total Disabled",
+      "columns": 4,
+      "rows": 2,
+      "params": {
+        "value": {
+          "field": "Disabled Count",
+          "aggregate": "sum"
+        }
+      }
+    },
+    {
+      "id": "average-disabled-percent",
+      "startRow": 1,
+      "startCol": 9,
+      "type": "KPI",
+      "title": "Average Disabled Percent",
+      "columns": 4,
+      "rows": 2,
+      "params": {
+        "value": {
+          "field": "Disabled Percent",
+          "aggregate": "mean"
+        }
+      }
+    },
+    {
+      "id": "disabled-by-state",
+      "startRow": 3,
+      "startCol": 1,
+      "type": "chart",
+      "title": "Total Disabled by State",
+      "columns": 8,
+      "rows": 4,
+      "params": {
+        "chartType": "map",
+        "map": "us",
+        "region": {
+          "field": "State"
+        },
+        "color": {
+          "field": "Disabled Count",
+          "aggregate": "sum"
+        }
+      }
+    },
+    {
+      "id": "top-states-by-disabled-percent",
+      "startRow": 3,
+      "startCol": 9,
+      "type": "chart",
+      "title": "Top States with Disabled Percent",
+      "columns": 4,
+      "rows": 4,
+      "params": {
+        "chartType": "bar",
+        "x": {
+          "field": "Disabled Percent",
+          "title": "Disabled Percent",
+          "aggregate": "sum"
+        },
+        "y": {
+          "field": "State",
+          "title": "State"
+        },
+        "topN": 10,
+        "sort": "descending"
+      }
+    }
+  ],
+  "interactions": [
+    {
+      "source": "disabled-by-state",
+      "targets": [
+        "total-students",
+        "total-disabled",
+        "average-disabled-percent"
+      ]
+    },
+    {
+      "source": "top-states-by-disabled-percent",
+      "targets": [
+        "total-students",
+        "total-disabled",
+        "average-disabled-percent",
+        "disabled-by-state"
+      ]
+    }
+  ]
+}

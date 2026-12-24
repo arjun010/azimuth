@@ -1,0 +1,172 @@
+{
+  "title": "US College Admissions 2014",
+  "components": [
+    {
+      "id": "average-applicants",
+      "startRow": 1,
+      "startCol": 1,
+      "type": "KPI",
+      "title": "Average Applicants",
+      "columns": 3,
+      "rows": 2,
+      "params": {
+        "value": {
+          "field": "Applicants",
+          "aggregate": "mean"
+        }
+      }
+    },
+    {
+      "id": "average-admissions",
+      "startRow": 1,
+      "startCol": 4,
+      "type": "KPI",
+      "title": "Average Admissions",
+      "columns": 3,
+      "rows": 2,
+      "params": {
+        "value": {
+          "field": "Admissions",
+          "aggregate": "mean"
+        }
+      }
+    },
+    {
+      "id": "average-tuition-cost",
+      "startRow": 1,
+      "startCol": 7,
+      "type": "KPI",
+      "title": "Average Tuition Cost",
+      "columns": 3,
+      "rows": 2,
+      "params": {
+        "value": {
+          "field": "Tuition Cost",
+          "aggregate": "mean"
+        }
+      }
+    },
+    {
+      "id": "average-out-of-state-price",
+      "startRow": 1,
+      "startCol": 10,
+      "type": "KPI",
+      "title": "Average Price for out-of-state students",
+      "columns": 3,
+      "rows": 2,
+      "params": {
+        "value": {
+          "field": "Price for out-of-state students",
+          "aggregate": "mean"
+        }
+      }
+    },
+    {
+      "id": "colleges-by-state",
+      "startRow": 3,
+      "startCol": 1,
+      "type": "chart",
+      "title": "Count of Colleges by State",
+      "columns": 8,
+      "rows": 4,
+      "params": {
+        "chartType": "map",
+        "map": "us",
+        "region": {
+          "field": "State"
+        },
+        "color": {
+          "field": "Count",
+          "aggregate": "sum"
+        }
+      }
+    },
+    {
+      "id": "college-type-breakdown",
+      "startRow": 3,
+      "startCol": 9,
+      "type": "chart",
+      "title": "College Type Breakdown",
+      "columns": 4,
+      "rows": 4,
+      "params": {
+        "chartType": "pie",
+        "color": {
+          "field": "College Type",
+          "title": "College Type"
+        },
+        "angle": {
+          "field": "Count",
+          "title": "Number of colleges",
+          "aggregate": "sum"
+        }
+      }
+    },
+    {
+      "id": "top-colleges-by-admission-rate",
+      "startRow": 7,
+      "startCol": 1,
+      "type": "chart",
+      "title": "Top Colleges by Admission Rate",
+      "columns": 8,
+      "rows": 4,
+      "params": {
+        "chartType": "bar",
+        "x": {
+          "field": "Admission Rate",
+          "title": "Admission Rate",
+          "aggregate": "mean"
+        },
+        "y": {
+          "field": "College",
+          "title": "College"
+        },
+        "topN": 10,
+        "sort": "ascending"
+      }
+    },
+    {
+      "id": "highest-degree-breakdown",
+      "startRow": 7,
+      "startCol": 9,
+      "type": "chart",
+      "title": "Highest Degree Breakdown",
+      "columns": 4,
+      "rows": 4,
+      "params": {
+        "chartType": "pie",
+        "color": {
+          "field": "Highest Degree",
+          "title": "Highest Degree"
+        },
+        "angle": {
+          "field": "Count",
+          "title": "Number of colleges",
+          "aggregate": "sum"
+        }
+      }
+    }
+  ],
+  "interactions": [
+    {
+      "source": "colleges-by-state",
+      "targets": "*",
+      "field": "State"
+    },
+    {
+      "source": "top-colleges-by-admission-rate",
+      "targets": "*",
+      "field": "College"
+    },
+    {
+      "source": "highest-degree-breakdown",
+      "targets": "*",
+      "field": "Highest Degree"
+    },
+    {
+      "source": "college-type-breakdown",
+      "targets": "*",
+      "field": "College Type"
+    }
+  ]
+}

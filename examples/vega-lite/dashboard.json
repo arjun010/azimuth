@@ -1,0 +1,52 @@
+{
+  "title": "COVID-19 case counts",
+  "components": [
+    {
+      "id": "daily-cases",
+      "startRow": 1,
+      "startCol": 1,
+      "type": "chart",
+      "title": "Total New Cases by Date and Country/Region",
+      "columns": 12,
+      "rows": 1,
+      "params": {
+        "chartType": "scatter",
+        "x": {
+          "field": "Date",
+          "type": "temporal"
+        },
+        "y": {
+          "field": "New Cases"
+        }
+      }
+    },
+    {
+      "id": "cases-by-country",
+      "startRow": 2,
+      "startCol": 1,
+      "type": "chart",
+      "title": "Total New Cases by Country/Region",
+      "columns": 12,
+      "rows": 1,
+      "params": {
+        "chartType": "bar",
+        "x": {
+          "field": "New Cases",
+          "aggregate": "sum"
+        },
+        "y": {
+          "field": "Country/Region"
+        }
+      }
+    }
+  ],
+  "interactions": [
+    {
+      "source": "daily-cases",
+      "targets": [
+        "cases-by-country"
+      ],
+      "field": "Date"
+    }
+  ]
+}

@@ -1,0 +1,167 @@
+{
+  "title": "Flight Delays",
+  "components": [
+    {
+      "id": "total-cancellations",
+      "startRow": 1,
+      "startCol": 1,
+      "type": "KPI",
+      "title": "Total Cancellations",
+      "columns": 3,
+      "rows": 2,
+      "params": {
+        "value": {
+          "field": "Cancellations",
+          "aggregate": "sum"
+        }
+      }
+    },
+    {
+      "id": "cancellation-reason-breakdown",
+      "startRow": 1,
+      "startCol": 4,
+      "type": "chart",
+      "title": "Cancellation Reason Breakdown",
+      "columns": 9,
+      "rows": 2,
+      "params": {
+        "chartType": "pie",
+        "color": {
+          "field": "Cancellation Reason",
+          "title": "Cancellation Reason"
+        },
+        "angle": {
+          "field": "Cancellations",
+          "title": "Cancellations",
+          "aggregate": "sum"
+        }
+      }
+    },
+    {
+      "id": "cancellations-by-destination-city",
+      "startRow": 3,
+      "startCol": 1,
+      "type": "chart",
+      "title": "Destination Cities with Most Cancellations",
+      "columns": 12,
+      "rows": 4,
+      "params": {
+        "chartType": "bar",
+        "x": {
+          "field": "City"
+        },
+        "y": {
+          "field": "Cancellations",
+          "title": "Cancellations",
+          "aggregate": "sum"
+        },
+        "color": {
+          "field": "Cancellation Reason",
+          "order": [
+            "Weather",
+            "Airline/Carrier",
+            "National Air System"
+          ],
+          "palette": {
+            "Weather": "#2caffe",
+            "Airline/Carrier": "#544fc5",
+            "National Air System": "#00e272"
+          }
+        },
+        "arrangement": "stacked",
+        "topN": 10,
+        "sort": "descending"
+      }
+    },
+    {
+      "id": "cancellations-by-airline",
+      "startRow": 7,
+      "startCol": 1,
+      "type": "chart",
+      "title": "Airlines with Most Cancellations",
+      "columns": 12,
+      "rows": 4,
+      "params": {
+        "chartType": "bar",
+        "x": {
+          "field": "Airline",
+          "title": "Airline"
+        },
+        "y": {
+          "field": "Cancellations",
+          "title": "Cancellations",
+          "aggregate": "sum"
+        },
+        "color": {
+          "field": "Cancellation Reason",
+          "order": [
+            "Weather",
+            "Airline/Carrier",
+            "National Air System"
+          ],
+          "palette": {
+            "Weather": "#2caffe",
+            "Airline/Carrier": "#544fc5",
+            "National Air System": "#00e272"
+          }
+        },
+        "arrangement": "stacked",
+        "topN": 5,
+        "sort": "descending"
+      }
+    },
+    {
+      "id": "month-filter",
+      "type": "widget",
+      "params": {
+        "widgetType": "multiSelect",
+        "field": "Month"
+      }
+    },
+    {
+      "id": "cancellation-reason-filter",
+      "type": "widget",
+      "params": {
+        "widgetType": "multiSelect",
+        "field": "Cancellation Reason"
+      }
+    },
+    {
+      "id": "origin-airport-filter",
+      "type": "widget",
+      "params": {
+        "widgetType": "multiSelect",
+        "field": "Origin Airport"
+      }
+    }
+  ],
+  "interactions": [
+    {
+      "source": "month-filter",
+      "targets": [
+        "total-cancellations",
+        "cancellation-reason-breakdown",
+        "cancellations-by-destination-city",
+        "cancellations-by-airline"
+      ]
+    },
+    {
+      "source": "cancellation-reason-filter",
+      "targets": [
+        "total-cancellations",
+        "cancellation-reason-breakdown",
+        "cancellations-by-destination-city",
+        "cancellations-by-airline"
+      ]
+    },
+    {
+      "source": "origin-airport-filter",
+      "targets": [
+        "total-cancellations",
+        "cancellation-reason-breakdown",
+        "cancellations-by-destination-city",
+        "cancellations-by-airline"
+      ]
+    }
+  ]
+}

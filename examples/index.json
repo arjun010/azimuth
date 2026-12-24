@@ -1,0 +1,38 @@
+[
+  {
+    "slug": "504",
+    "name": "State-wise 504 data"
+  },
+  {
+    "slug": "acs",
+    "name": "American Community Survey Results 2015"
+  },
+  {
+    "slug": "colleges",
+    "name": "US College Admissions 2014"
+  },
+  {
+    "slug": "covid",
+    "name": "COVID-19 case counts"
+  },
+  {
+    "slug": "diabetes",
+    "name": "Diabetes in the USA - 2018"
+  },
+  {
+    "slug": "flight-delays",
+    "name": "Flight Delays"
+  },
+  {
+    "slug": "olympics",
+    "name": "Olympic Medal Winners 2000-2016"
+  },
+  {
+    "slug": "sales-geo-analysis",
+    "name": "Superstore Regional Sales Summary"
+  },
+  {
+    "slug": "superstore",
+    "name": "Sales Summary"
+  }
+]

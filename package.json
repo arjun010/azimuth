@@ -1,0 +1,19 @@
+{
+  "name": "azimuth",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/azimuth.js src/azimuth.css --bundle --platform=browser --format=esm --minify --outdir=dist",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "highcharts": "^13.1.1",
+    "vega": "6.4.3",
+    "vega-embed": "7.5.0",
+    "vega-lite": "^6.5.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

@@ -1,0 +1,175 @@
+{
+  "title": "Olympic Medal Winners 2000-2016",
+  "components": [
+    {
+      "id": "medals-by-country",
+      "startRow": 1,
+      "startCol": 1,
+      "type": "chart",
+      "title": "Medal breakdown by Country",
+      "columns": 8,
+      "rows": 4,
+      "params": {
+        "chartType": "bar",
+        "x": {
+          "field": "Country",
+          "title": "Country"
+        },
+        "y": {
+          "field": "Medal Count",
+          "title": "Medal count and type",
+          "aggregate": "sum"
+        },
+        "color": {
+          "field": "Medal Type"
+        },
+        "arrangement": "stacked",
+        "sort": "descending"
+      }
+    },
+    {
+      "id": "medal-count-by-gender",
+      "startRow": 1,
+      "startCol": 9,
+      "type": "chart",
+      "title": "Medal Count by Gender",
+      "columns": 4,
+      "rows": 4,
+      "params": {
+        "chartType": "pie",
+        "color": {
+          "field": "Gender"
+        },
+        "angle": {
+          "field": "Medal Count",
+          "aggregate": "sum"
+        }
+      }
+    },
+    {
+      "id": "athlete-ages",
+      "startRow": 5,
+      "startCol": 1,
+      "type": "chart",
+      "title": "Athlete Ages",
+      "columns": 4,
+      "rows": 4,
+      "params": {
+        "chartType": "histogram",
+        "x": {
+          "field": "Age",
+          "title": "Age",
+          "bin": {
+            "count": 10
+          }
+        },
+        "y": {
+          "aggregate": "count",
+          "title": "Count"
+        }
+      }
+    },
+    {
+      "id": "athlete-heights",
+      "startRow": 5,
+      "startCol": 5,
+      "type": "chart",
+      "title": "Athlete Heights",
+      "columns": 4,
+      "rows": 4,
+      "params": {
+        "chartType": "histogram",
+        "x": {
+          "field": "Height",
+          "title": "Height",
+          "bin": {
+            "count": 10
+          }
+        },
+        "y": {
+          "aggregate": "count",
+          "title": "Count"
+        }
+      }
+    },
+    {
+      "id": "athlete-weights",
+      "startRow": 5,
+      "startCol": 9,
+      "type": "chart",
+      "title": "Athlete Weights",
+      "columns": 4,
+      "rows": 4,
+      "params": {
+        "chartType": "histogram",
+        "x": {
+          "field": "Weight",
+          "title": "Weight",
+          "bin": {
+            "count": 10
+          }
+        },
+        "y": {
+          "aggregate": "count",
+          "title": "Count"
+        }
+      }
+    },
+    {
+      "id": "country-filter",
+      "type": "widget",
+      "params": {
+        "widgetType": "multiSelect",
+        "field": "Country"
+      }
+    },
+    {
+      "id": "year-filter",
+      "type": "widget",
+      "params": {
+        "widgetType": "multiSelect",
+        "field": "Year"
+      }
+    },
+    {
+      "id": "sport-filter",
+      "type": "widget",
+      "params": {
+        "widgetType": "multiSelect",
+        "field": "Sport"
+      }
+    }
+  ],
+  "interactions": [
+    {
+      "source": "country-filter",
+      "targets": [
+        "medals-by-country",
+        "medal-count-by-gender",
+        "athlete-ages",
+        "athlete-heights",
+        "athlete-weights"
+      ]
+    },
+    {
+      "source": "year-filter",
+      "targets": [
+        "medals-by-country",
+        "medal-count-by-gender",
+        "athlete-ages",
+        "athlete-heights",
+        "athlete-weights"
+      ]
+    },
+    {
+      "source": "sport-filter",
+      "targets": [
+        "medals-by-country",
+        "medal-count-by-gender",
+        "athlete-ages",
+        "athlete-heights",
+        "athlete-weights"
+      ]
+    }
+  ]
+}

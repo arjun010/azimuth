@@ -1,0 +1,111 @@
+{
+  "title": "Diabetes Rates in the US - 2018",
+  "components": [
+    {
+      "id": "population",
+      "startRow": 1,
+      "startCol": 1,
+      "type": "KPI",
+      "title": "Population",
+      "columns": 4,
+      "rows": 2,
+      "params": {
+        "value": {
+          "field": "Population",
+          "aggregate": "mean"
+        }
+      }
+    },
+    {
+      "id": "total-diabetic-patients",
+      "startRow": 1,
+      "startCol": 5,
+      "type": "KPI",
+      "title": "Total Number of Diabetic Patients",
+      "columns": 4,
+      "rows": 2,
+      "params": {
+        "value": {
+          "field": "Total Number of Diabetic Patients",
+          "aggregate": "mean"
+        }
+      }
+    },
+    {
+      "id": "percent-diabetic-patients",
+      "startRow": 1,
+      "startCol": 9,
+      "type": "KPI",
+      "title": "Percentage of Diabetic Patients",
+      "columns": 4,
+      "rows": 2,
+      "params": {
+        "value": {
+          "field": "Percentage of Diabetic Patients",
+          "aggregate": "mean"
+        }
+      }
+    },
+    {
+      "id": "diabetic-patients-by-state",
+      "startRow": 3,
+      "startCol": 1,
+      "type": "chart",
+      "title": "Total Number of Diabetic Patients by State",
+      "columns": 12,
+      "rows": 4,
+      "params": {
+        "chartType": "map",
+        "map": "us",
+        "region": {
+          "field": "State"
+        },
+        "color": {
+          "field": "Total Number of Diabetic Patients",
+          "aggregate": "mean"
+        }
+      }
+    },
+    {
+      "id": "diabetes-rates-by-gender-and-state",
+      "startRow": 7,
+      "startCol": 1,
+      "type": "chart",
+      "title": "Rates by Gender in each State",
+      "columns": 12,
+      "rows": 4,
+      "params": {
+        "chartType": "bar",
+        "x": {
+          "field": "State"
+        },
+        "y": {
+          "field": "Patients by Gender",
+          "aggregate": "mean"
+        },
+        "color": {
+          "field": "Gender"
+        },
+        "arrangement": "grouped",
+        "transform": [
+          {
+            "fold": [
+              "Female Diabetic Patients",
+              "Male Diabetic Patients"
+            ],
+            "as": [
+              "Gender",
+              "Patients by Gender"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "interactions": [
+    {
+      "source": "diabetic-patients-by-state",
+      "targets": "*"
+    }
+  ]
+}

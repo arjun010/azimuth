@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COVID-19 case counts with Vega-Lite and Azimuth</title>
+<link rel="stylesheet" href="../../dist/azimuth.css">
+<main>  
+  <section aria-labelledby="vega-title">
+    <h2 id="vega-title">COVID-19 case counts</h2>
+    <p>Drag across dates in the scatterplot to filter the bar chart. Double-click to clear the selection.</p>
+    <div id="vega-view"></div>
+    <p>Historical data for six countries, March 15 to April 12, 2020.
+      <a href="https://github.com/CSSEGISandData/COVID-19">Johns Hopkins University CSSE COVID-19 data</a>.
+    </p>
+  </section>
+  <section id="overview" class="az-overview" aria-label="Dashboard Description"></section>
+</main>
+<script src="../../node_modules/vega/build/vega.min.js"></script>
+<script src="../../node_modules/vega-lite/build/vega-lite.min.js"></script>
+<script src="../../node_modules/vega-embed/build/vega-embed.min.js"></script>
+<script type="module" src="./main.js"></script>
+</html>

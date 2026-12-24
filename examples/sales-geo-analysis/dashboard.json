@@ -1,0 +1,79 @@
+{
+  "title": "Superstore Regional Sales Summary",
+  "components": [
+    {
+      "id": "profit-by-state",
+      "startRow": 1,
+      "startCol": 1,
+      "type": "chart",
+      "title": "Total Profit by State",
+      "columns": 12,
+      "rows": 4,
+      "params": {
+        "chartType": "map",
+        "map": "us",
+        "region": {
+          "field": "State"
+        },
+        "color": {
+          "field": "Profit",
+          "aggregate": "sum"
+        }
+      }
+    },
+    {
+      "id": "top-subcategories-by-sales",
+      "startRow": 5,
+      "startCol": 1,
+      "type": "chart",
+      "title": "Most selling sub-categories",
+      "columns": 6,
+      "rows": 4,
+      "params": {
+        "chartType": "bar",
+        "x": {
+          "field": "Sales",
+          "aggregate": "sum"
+        },
+        "y": {
+          "field": "Sub-Category"
+        },
+        "topN": 5,
+        "sort": "descending"
+      }
+    },
+    {
+      "id": "profit-by-segment",
+      "startRow": 5,
+      "startCol": 7,
+      "type": "chart",
+      "title": "Total Profit by Segment",
+      "columns": 6,
+      "rows": 4,
+      "params": {
+        "chartType": "pie",
+        "color": {
+          "field": "Segment"
+        },
+        "angle": {
+          "field": "Profit",
+          "aggregate": "sum"
+        }
+      }
+    },
+    {
+      "id": "region-filter",
+      "type": "widget",
+      "params": {
+        "widgetType": "multiSelect",
+        "field": "Region"
+      }
+    }
+  ],
+  "interactions": [
+    {
+      "source": "region-filter",
+      "targets": "*"
+    }
+  ]
+}
